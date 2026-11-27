@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       # the site is the repo root, without the tools and the notes
       - name: Assemble site
         run: |
