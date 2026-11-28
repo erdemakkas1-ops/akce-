@@ -48,6 +48,8 @@
     say(ok ? 'Mesaj kopyalandı. Instagram sohbetine yapıştırıp gönderin.' : 'Instagram açıldı. Mesajınızı yazıp gönderin.');
   }
 
+  window.akce = { copyAndOpen, say };
+
   // contact form
   const form = $('#ct-form'), err = $('#ct-err');
   $('#ct-send').addEventListener('click', () => {

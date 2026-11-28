@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="js/boot.js"></script>
 <link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=8">
+<link rel="stylesheet" href="css/site.css?v=9">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -53,6 +53,7 @@
     <a href="#projeler">Projeler</a>
     <a href="#hizmetler">Hizmetler</a>
     <a href="#surec">Süreç</a>
+    <a href="#tasarla">Tasarla</a>
     <a class="btn btn--gold" href="#iletisim">Proje başlat</a>
   </nav>
 </header>
@@ -178,6 +179,79 @@
     </ol>
   </section>
 
+  <section class="design wrap" id="tasarla" aria-labelledby="des-h">
+    <div class="des-head">
+      <div>
+        <p class="eyebrow rv">Sistemini tasarla</p>
+        <h2 id="des-h" class="rv">Duvarını <em>kendin</em> kur.</h2>
+      </div>
+      <p class="rv">Sistemi, metali, ahşabı ve ışığı seçin; ölçüyü verin. Ön görünüş anında çizilir. Beğendiğiniz kombinasyonu bize gönderin, ölçüyü sahada birlikte netleştirelim.</p>
+    </div>
+    <div class="des-body">
+      <figure class="des-stage">
+        <svg id="des-svg" viewBox="0 0 600 400" role="img" aria-label="Seçtiğiniz sistemin ön görünüşü"></svg>
+        <figcaption id="des-cap">Ön görünüş, ölçekli çizim</figcaption>
+      </figure>
+      <form class="des-form" id="des-form">
+        <fieldset>
+          <legend>Sistem</legend>
+          <div class="chips">
+            <label><input type="radio" name="sys" value="askilik" checked><span>Askılık duvarı</span></label>
+            <label><input type="radio" name="sys" value="raf"><span>Raf duvarı</span></label>
+            <label><input type="radio" name="sys" value="bolucu"><span>Bölücü raf</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Metal</legend>
+          <div class="chips">
+            <label><input type="radio" name="metal" value="siyah" checked><span><i class="sw sw-1b1b1d"></i>Mat siyah</span></label>
+            <label><input type="radio" name="metal" value="antrasit"><span><i class="sw sw-3c4046"></i>Antrasit</span></label>
+            <label><input type="radio" name="metal" value="bronz"><span><i class="sw sw-7a5a38"></i>Bronz</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Ahşap</legend>
+          <div class="chips">
+            <label><input type="radio" name="wood" value="mese" checked><span><i class="sw sw-c9a26b"></i>Meşe</span></label>
+            <label><input type="radio" name="wood" value="ceviz"><span><i class="sw sw-6b4630"></i>Ceviz</span></label>
+            <label><input type="radio" name="wood" value="beyaz"><span><i class="sw sw-e9e5dc"></i>Beyaz</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Arka duvar</legend>
+          <div class="chips">
+            <label><input type="radio" name="wall" value="beyaz" checked><span>Beyaz</span></label>
+            <label><input type="radio" name="wall" value="gri"><span>Gri</span></label>
+            <label><input type="radio" name="wall" value="tugla"><span>Tuğla</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Aydınlatma</legend>
+          <div class="chips">
+            <label><input type="radio" name="light" value="led" checked><span>LED şerit</span></label>
+            <label><input type="radio" name="light" value="spot"><span>Ray spot</span></label>
+            <label><input type="radio" name="light" value="yok"><span>Yok</span></label>
+          </div>
+        </fieldset>
+        <div class="sizes">
+          <div>
+            <label class="lbl" for="d-w"><span>Genişlik</span><output id="o-w">240 cm</output></label>
+            <input type="range" id="d-w" name="W" min="120" max="480" step="10" value="240">
+          </div>
+          <div>
+            <label class="lbl" for="d-h"><span>Yükseklik</span><output id="o-h">260 cm</output></label>
+            <input type="range" id="d-h" name="H" min="200" max="320" step="10" value="260">
+          </div>
+        </div>
+        <dl class="spec" id="des-spec"></dl>
+        <div class="send">
+          <button class="btn btn--ink" type="button" id="des-send"><svg aria-hidden="true"><use href="#i-ig"/></svg>Bu tasarımı Instagram'dan gönder</button>
+          <p class="small">Seçimleriniz panoya kopyalanır ve Instagram mesajı açılır; yapıştırıp gönderin. Çizim fikir verir, ölçüler sahada netleşir.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <section class="contact wrap" id="iletisim" aria-labelledby="ct-h">
     <div class="ct-grid">
       <div>
@@ -229,6 +303,7 @@
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="js/site.js?v=4"></script>
+<script src="js/site.js?v=5"></script>
+<script src="js/tasarla.js?v=1"></script>
 </body>
 </html>
