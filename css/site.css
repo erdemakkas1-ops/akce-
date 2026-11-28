@@ -316,3 +316,5 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 @media (min-width:901px){.des-stage{position:sticky;top:calc(var(--head) + 16px)}}
 .sw-e8e6e0{background:#e8e6e0}.sw-3a3d42{background:#3a3d42}.sw-151618{background:#151618}.sw-b7a38c{background:#b7a38c}.sw-bf9560{background:#bf9560}.sw-4f3424{background:#4f3424}.sw-5b6043{background:#5b6043}
 .chips{row-gap:8px}
+#film-seq{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s;background:var(--night)}
+#film-seq.on{opacity:1}
