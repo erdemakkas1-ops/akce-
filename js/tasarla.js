@@ -1,7 +1,12 @@
 // Akçe: "Sistemini tasarla". An elevation of a wall system, drawn to scale from the visitor's choices.
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.getElementById('des-svg'), form = document.getElementById('des-form');
+  const svg = document.getElementById('des-svg'), form = document.getElementById('des-form'), cv = document.getElementById('des-3d');
+  let w3 = null;
+  try {
+    if (window.THREE && window.Wall3D) w3 = window.Wall3D.create(cv, { bg: 0xe9e4da, floor: 0xcfc8bb, az: -.4, pol: .14 });
+  } catch (e) { w3 = null; }
+  if (!w3) { cv.hidden = true; svg.hidden = false; const h = document.querySelector('.view-hint'); if (h) h.hidden = true; }
   const METAL = { siyah: ['#1b1b1d', 'Mat siyah'], antrasit: ['#3c4046', 'Antrasit'], bronz: ['#7a5a38', 'Bronz'] };
   const WOOD = { mese: ['#c9a26b', 'Meşe'], ceviz: ['#6b4630', 'Ceviz'], beyaz: ['#e9e5dc', 'Beyaz'] };
   const WALL = { beyaz: ['#ece9e3', 'Beyaz'], gri: ['#8c8f93', 'Gri'], tugla: ['#9a5a44', 'Tuğla'] };
@@ -106,7 +111,8 @@
   const spec = document.getElementById('des-spec');
   const row = (k, t) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = t; d.append(a, b); spec.appendChild(d); };
   function update() {
-    const v = val(form), bays = draw(v);
+    const v = val(form), bays = w3 ? Math.max(1, Math.round(+v.W / 90)) : draw(v);
+    if (w3) w3.setParams(v, true);
     document.getElementById('o-w').textContent = v.W + ' cm';
     document.getElementById('o-h').textContent = v.H + ' cm';
     spec.replaceChildren();
@@ -115,6 +121,25 @@
     row('Arka duvar', WALL[v.wall][1]); row('Işık', LIGHT[v.light]);
   }
   form.addEventListener('input', update);
+  if (w3) {
+    let drag = null;
+    const clampA = (v, a, b) => Math.min(b, Math.max(a, v));
+    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ...w3.view }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return;
+      w3.setView({ az: clampA(drag.az - (e.clientX - drag.x) * .006, -1.1, 1.1), pol: clampA(drag.pol + (e.clientY - drag.y) * .004, .02, .6) });
+    });
+    const end = () => { drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('keydown', e => {
+      const v = w3.view, st = .12;
+      if (e.key === 'ArrowLeft') w3.setView({ az: clampA(v.az - st, -1.1, 1.1) });
+      else if (e.key === 'ArrowRight') w3.setView({ az: clampA(v.az + st, -1.1, 1.1) });
+      else if (e.key === 'ArrowUp') w3.setView({ pol: clampA(v.pol + .05, .02, .6) });
+      else if (e.key === 'ArrowDown') w3.setView({ pol: clampA(v.pol - .05, .02, .6) });
+      else return; e.preventDefault();
+    });
+  }
   form.addEventListener('submit', e => e.preventDefault());
   update();
 

@@ -11,7 +11,7 @@ Yerelde: bu klasörde `python3 -m http.server 5540`, sonra http://localhost:5540
 - Proje fotoğrafları: profil ekran görüntüsünden kesilmiş, düşük çözünürlüklü (~356 px). Yapay zekâ ile
   büyütülmedi; canlıya çıkmadan önce firmadan orijinal dosyaları isteyin.
 - Üretilmiş (yapay zekâ) görsel yok.
-- "Sistemini tasarla" (`js/tasarla.js`): askılık, raf ve bölücü sistemini ölçülü ön görünüş olarak çizer; seçim Instagram DM ile gönderilir.
+- Giriş (`js/film.js`) kaydırmaya bağlı 3D sahnedir: sistem altın plan çizgisi olarak belirir, yükselir, ahşabını alır ve ışıkları yanar. "Sistemini tasarla" (`js/tasarla.js`) aynı 3D yapıyı (`js/wall3d.js`, three.js r158, `js/vendor/`) sürükleyerek döndürülebilir olarak gösterir; WebGL yoksa ölçekli ön görünüş çizimine döner. Seçim Instagram DM ile gönderilir.
 
 ## Canlıya çıkmadan önce
 
