@@ -6,12 +6,18 @@
 (() => {
   const film = document.getElementById('film'), canvas = document.getElementById('film-3d');
   if (!film || !canvas) return;
-  const { seg, ease, clamp } = window.Gfx || { seg: (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a))), clamp: (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)) };
+  // three.js is only needed for the live fallback and the kitchen, so it is loaded on demand, not with the page
+  const load = (...srcs) => { const c = (window.__akceScripts ||= {}); return srcs.reduce((p, src) => p.then(() => c[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); })), Promise.resolve()); };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), seg = (t, a, b) => clamp((t - a) / (b - a));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = film.querySelector('.stage'), intro = film.querySelector('.intro'), fin = film.querySelector('.final');
   const chaps = [...film.querySelectorAll('.chap')].map(el => ({ el, from: +el.dataset.from, to: +el.dataset.to }));
   const tags = [...film.querySelectorAll('.tag')].map(el => ({ el, at: el.dataset.at.split(',').map(Number), from: +el.dataset.from, to: +el.dataset.to }));
   const last = new WeakMap();
+  const place = (el, x, y, o) => {   // transform and opacity only: no layout
+    const key = Math.round(x) + '|' + Math.round(y) + '|' + o.toFixed(2); if (last.get(el) === key) return; last.set(el, key);
+    el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`; el.style.opacity = o.toFixed(2); el.style.visibility = o > .01 ? 'visible' : 'hidden';
+  };
   const fade = (el, o, y) => {
     const key = o.toFixed(2) + '|' + Math.round(y);
     if (last.get(el) === key) return; last.set(el, key);
@@ -36,14 +42,17 @@
       if (current !== target && visible) requestAnimationFrame(tick); else { running = false; lastNow = 0; }
     }
     const wake = () => { if (isReady() && !running) { running = true; lastNow = 0; requestAnimationFrame(tick); } };
+    // geometry is measured on load / resize only; a scroll handler then reads scrollY and does arithmetic
+    let top = 0, len = 1, bottom = 1;
+    const measure = () => { const r = film.getBoundingClientRect(), sh = stage.offsetHeight; top = r.top + scrollY; bottom = top + film.offsetHeight; len = Math.max(1, film.offsetHeight - 2 * sh); };
     function update() {
-      const r = film.getBoundingClientRect(), sh = stage.offsetHeight;
-      visible = r.bottom > 0 && r.top < innerHeight;
+      visible = scrollY < bottom && scrollY + innerHeight > top;
       if (!visible) return;
-      target = clamp(-r.top / Math.max(1, film.offsetHeight - 2 * sh));
+      target = clamp((scrollY - top) / len);
       wake();
     }
-    addEventListener('scroll', update, { passive: true }); addEventListener('resize', update);
+    measure();
+    addEventListener('scroll', update, { passive: true }); addEventListener('resize', () => { measure(); update(); }); addEventListener('load', () => { measure(); update(); });
     return { update, seek(t) { target = current = clamp(t); draw(current); } };
   }
 
@@ -56,7 +65,7 @@
     const name = i => dir + 'f' + String(i).padStart(3, '0') + '.webp';
     const avail = i => exists.has(i);
     const have = new Map(), bmps = new Map(), pending = new Set(), LRU = phone ? 10 : 22;
-    let failed = 0, shown = -1, W = 1, H = 1, ready = false, curT = 0;
+    let failed = 0, shown = -1, W = 1, H = 1, ready = false, curT = 0, cw = 1, ch = 1;
     async function fetchFrame(i) {
       if (have.has(i) || pending.has(i) || !avail(i)) return; pending.add(i);
       try { const r = await fetch(name(i)); if (!r.ok) throw 0; have.set(i, await r.blob()); } catch (e) { failed++; }
@@ -70,8 +79,9 @@
       paint(false);
     }
     function size() {
-      const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5);
-      W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr)); seq.width = W; seq.height = H; shown = -2;
+      // the frames are 1280 px wide, so a bigger canvas only costs fill rate; CSS scales it up on the GPU
+      const r = stage.getBoundingClientRect(), k = Math.min(1, iw / Math.max(1, r.width));
+      W = Math.max(1, Math.round(r.width * k)); H = Math.max(1, Math.round(r.height * k)); seq.width = W; seq.height = H; shown = -2; cw = r.width; ch = r.height;
     }
     // the nearest decoded frame is always on screen, so a fast scroll never shows a blank or white frame
     function paint(force) {
@@ -89,11 +99,11 @@
       curT = t; const want = Math.round(t * (N - 1));
       for (let d = -3; d <= 3; d++) { const j = clamp(want + d, 0, N - 1); if (have.has(j)) decode(j); else fetchFrame(j).then(() => decode(j)); }
       paint(false); overlayText(t);
-      const f = t * (N - 1), a = Math.floor(f), b = Math.min(N - 1, a + 1), u = f - a, cw = stage.clientWidth, ch = stage.clientHeight, sc = Math.max(cw / iw, ch / ih);
+      const f = t * (N - 1), a = Math.floor(f), b = Math.min(N - 1, a + 1), u = f - a, sc = Math.max(cw / iw, ch / ih);
       tags.forEach((g, k) => {
-        const ta = man.tags[a]?.[k], tb = man.tags[b]?.[k]; if (!ta || !tb) { fade(g.el, 0, 0); return; }
+        const ta = man.tags[a]?.[k], tb = man.tags[b]?.[k]; if (!ta || !tb) { place(g.el, 0, 0, 0); return; }
         const x = ta[0] + (tb[0] - ta[0]) * u, y = ta[1] + (tb[1] - ta[1]) * u, o = ta[2] + (tb[2] - ta[2]) * u;
-        g.el.style.left = (x * iw * sc + (cw - iw * sc) / 2).toFixed(0) + 'px'; g.el.style.top = (y * ih * sc + (ch - ih * sc) / 2).toFixed(0) + 'px'; fade(g.el, o, 0);
+        place(g.el, x * iw * sc + (cw - iw * sc) / 2, y * ih * sc + (ch - ih * sc) / 2, o);
       });
     }
     addEventListener('resize', () => { size(); paint(true); });
@@ -122,7 +132,8 @@
     }
     return o;
   }
-  function start3D() {
+  async function start3D() {
+    try { await load('js/vendor/three.min.js', 'js/gfx.js?v=1', 'js/showroom.js?v=2'); } catch (e) { film.classList.add('static'); return; }
     if (!window.THREE || !window.Showroom) { film.classList.add('static'); return; }
     let sr; try { sr = window.Showroom.create(canvas); } catch (e) { film.classList.add('static'); return; }
     const pose = t => { sr.setT(t); const [az, pol, dist, tx, ty, tz, fov] = shot(t); sr.setView({ az, pol, dist, tx, ty, tz, fov }); };
@@ -130,7 +141,7 @@
       pose(t); overlayText(t);
       for (const g of tags) {
         const o = Math.min(seg(t, g.from, g.from + .012), 1 - seg(t, g.to - .012, g.to)), pt = sr.project(...g.at);
-        g.el.style.left = pt.x.toFixed(0) + 'px'; g.el.style.top = pt.y.toFixed(0) + 'px'; fade(g.el, pt.ok ? o : 0, 0);
+        place(g.el, pt.x, pt.y, pt.ok ? o : 0);
       }
     };
     if (reduce) { film.classList.add('static'); pose(1); sr.setView({ az: -.05, pol: .1, dist: 12 }); canvas.classList.add('on'); return; }
@@ -152,6 +163,6 @@
     let man = null;
     try { const r = await fetch('img/film/manifest.json'); if (r.ok) man = await r.json(); } catch (e) { /* no rendered frames */ }
     let ok = false; if (man) { try { ok = await startSequence(man); } catch (e) { ok = false; } }
-    if (!ok) start3D();
+    if (!ok) await start3D();
   })();
 })();

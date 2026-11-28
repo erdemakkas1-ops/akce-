@@ -15,8 +15,10 @@
   const HANDLES = { yok: 'Kulpsuz modern tasarım', siyah: 'Mat siyah kulp', altin: 'Fırçalanmış altın kulp', celik: 'Paslanmaz çelik kulp' };
   const LIGHTS = { led: 'Dolap altı LED', sicak: 'Sıcak beyaz', dogal: 'Doğal beyaz', kapali: 'Aydınlatma kapalı' };
 
+  const load = (...srcs) => { const c = (window.__akceScripts ||= {}); return srcs.reduce((p, src) => p.then(() => c[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); })), Promise.resolve()); };
   let stage = null;
-  function boot() {
+  async function boot() {
+    try { await load('js/vendor/three.min.js', 'js/gfx.js?v=1'); } catch (e) { return fail(); }
     if (!window.THREE || !window.Gfx) return fail();
     try { stage = window.Gfx.createStage(cv, { dark: false, bg: 0xe6e1d8, exposure: .95, fogNear: 11, fogFar: 26, view: { az: .6, pol: .2, dist: 6.4, tx: 0, ty: 1.05, tz: 1.1 } }); } catch (e) { return fail(); }
     run(stage);

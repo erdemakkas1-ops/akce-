@@ -23,9 +23,10 @@
     stepItems.forEach((li, i) => li.classList.toggle('lit', p >= (vertical ? (li.offsetTop + 8) / r.height : i / (stepItems.length - 1) - .001)));
   }
 
+  let stepsNear = true; try { new IntersectionObserver(es => { stepsNear = es[0].isIntersecting; if (stepsNear) moveSteps(); }, { rootMargin: '150px' }).observe(steps); } catch (e) { /* always measure */ }
   function onScroll() {
     top.classList.toggle('solid', scrollY > 24 || nav.classList.contains('open'));
-    moveSteps();
+    if (stepsNear) moveSteps();
   }
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
