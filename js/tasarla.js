@@ -110,9 +110,9 @@
 
   const spec = document.getElementById('des-spec');
   const row = (k, t) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = t; d.append(a, b); spec.appendChild(d); };
-  function update() {
+  function update(replay = true) {
     const v = val(form), bays = w3 ? Math.max(1, Math.round(+v.W / 90)) : draw(v);
-    if (w3) w3.setParams(v, true);
+    if (w3) w3.setParams(v, replay);
     document.getElementById('o-w').textContent = v.W + ' cm';
     document.getElementById('o-h').textContent = v.H + ' cm';
     spec.replaceChildren();
@@ -120,7 +120,11 @@
     row('Malzeme', `${METAL[v.metal][1]} metal, ${WOOD[v.wood][1].toLowerCase()} ahşap`);
     row('Arka duvar', WALL[v.wall][1]); row('Işık', LIGHT[v.light]);
   }
-  form.addEventListener('input', update);
+  let queued = 0;
+  form.addEventListener('input', e => {
+    const replay = e.target.type !== 'range';
+    cancelAnimationFrame(queued); queued = requestAnimationFrame(() => update(replay));
+  });
   if (w3) {
     let drag = null;
     const clampA = (v, a, b) => Math.min(b, Math.max(a, v));

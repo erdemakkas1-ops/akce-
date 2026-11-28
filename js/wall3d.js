@@ -25,8 +25,8 @@
   function create(canvas, opts = {}) {
     const THREE = window.THREE;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth <= 760 ? 1.25 : 1.5)); // shadows make 2x too costly for a scrubbed scene
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.exposure || 1;
     const scene = new THREE.Scene(), bg = new THREE.Color(opts.bg ?? 0xe9e4da);
     scene.background = bg; scene.fog = new THREE.Fog(bg, 9, 22);
@@ -46,10 +46,10 @@
 
     const root = new THREE.Group(); scene.add(root);
     const ledMat = new THREE.MeshStandardMaterial({ color: 0x2a1c0c, emissive: 0xffa733, emissiveIntensity: 0, roughness: .4 });
-    const warm = []; for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffb454, 0, 4.5, 2); warm.push(l); scene.add(l); }
+    const warm = []; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffb454, 0, 4.5, 2); warm.push(l); scene.add(l); }
     const spots = []; for (let i = 0; i < 4; i++) { const s = new THREE.SpotLight(0xffd9a0, 0, 7, .5, .6, 1.5); s.target = new THREE.Object3D(); scene.add(s, s.target); spots.push(s); }
 
-    let parts = [], P = null, t = 1, Wm = 2.4, Hm = 2.6;
+    let parts = [], P = null, t = 1, plotK = 1, Wm = 2.4, Hm = 2.6;
     let az = opts.az ?? -.35, pol = opts.pol ?? .12, zoom = 1, raf = 0, anim = 0;
 
     function clear() {
@@ -82,7 +82,7 @@
         add(new THREE.CylinderGeometry(.013, .013, Wm, 12).rotateZ(Math.PI / 2), metal, 0, Math.min(1.65, Hm - .4), 0, 'slide', T.B, 2, 3);
         add(bar(Wm, .035, D), wood, 0, Hm - .3, 0, 'drop', T.C, 0, 3);
         add(bar(Wm, .035, D), wood, 0, .35, 0, 'drop', T.C, 1, 3);
-        const barY = Math.min(1.65, Hm - .4), per = Math.max(3, Math.round(bw / .12)); let k = 0; const total = bays * per;
+        const barY = Math.min(1.65, Hm - .4), per = Math.max(3, Math.round(bw / .17)); let k = 0; const total = bays * per;
         for (let i = 0; i < bays; i++) for (let j = 0; j < per; j++) {
           const x = -Wm / 2 + bw * (i + (j + .5) / per), col = HANG[(i + j) % 4];
           const mat = new THREE.MeshStandardMaterial({ color: col, roughness: .8 }), hg = new THREE.Group();
@@ -124,17 +124,18 @@
         for (let i = 0; i < bays; i++) add(new THREE.CylinderGeometry(.035, .05, .11, 14), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .5 }), -Wm / 2 + bw * (i + .5), Hm + .06, D / 2 + .05, 'pop', T.L, i, bays);
       }
       // lights
-      warm.forEach((l, i) => { l.position.set(-Wm * .3 + Wm * .3 * i, Hm * .5, D / 2 + .5); l.userData.on = p.light === 'led'; });
-      spots.forEach((s, i) => { const on = p.light === 'spot' && i < bays; s.userData.on = on; if (on) { const x = -Wm / 2 + bw * (i + .5); s.position.set(x, Hm + .1, D / 2 + .05); s.target.position.set(x, Hm * .35, -.3); s.target.updateMatrixWorld(); } });
+      warm.forEach((l, i) => { l.position.set(-Wm * .25 + Wm * .5 * i, Hm * .5, D / 2 + .5); l.userData.on = p.light === 'led'; l.visible = l.userData.on; });
+      spots.forEach((s, i) => { const on = p.light === 'spot' && i < bays; s.userData.on = on; s.visible = on; if (on) { const x = -Wm / 2 + bw * (i + .5); s.position.set(x, Hm + .1, D / 2 + .05); s.target.position.set(x, Hm * .35, -.3); s.target.updateMatrixWorld(); } });
       // wall
       if (p.wall === 'tugla') { brick = brick || brickTexture(THREE); wallMat.map = brick; wallMat.color.set(0xffffff); }
       else { wallMat.map = null; wallMat.color.set(opts.wallOverride ?? WALL[p.wall] ?? 0xe4e0d8); }
       wallMat.needsUpdate = true; resize();
+      try { renderer.compile(scene, camera); } catch (e) { /* first frame compiles instead */ }
       if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) play(); else apply(opts.fixedT ?? 1);
     }
 
     function apply(tt) {
-      t = tt; const plan = Math.max(.6, seg(t, 0, .06)), led = ease(seg(t, T.L[0], T.L[1]));
+      t = tt; const plan = Math.max(.6, seg(t, 0, .06)) * plotK, led = ease(seg(t, T.L[0], T.L[1]));
       for (const p of parts) {
         const k = ease(seg(t, p.a, p.b)); p.g.visible = k > .001;
         if (p.kind === 'rise') p.g.scale.y = Math.max(k, .001);
@@ -178,6 +179,12 @@
       setParams, setT: apply, resize,
       setView(v) { if (v.az != null) az = v.az; if (v.pol != null) pol = v.pol; if (v.zoom != null) zoom = v.zoom; schedule(); },
       get view() { return { az, pol, zoom }; },
+      setPlot(k) { plotK = k; apply(t); },
+      project(x, y, z) {
+        const v = new THREE.Vector3(x, y, z).project(camera);
+        return { x: (v.x * .5 + .5) * canvas.clientWidth, y: (-v.y * .5 + .5) * canvas.clientHeight, ok: v.z < 1 };
+      },
+      get t() { return t; },
       setBg(c) { bg.set(c); schedule(); }, setFloor(c) { floor.material.color.set(c); schedule(); }
     };
   }
