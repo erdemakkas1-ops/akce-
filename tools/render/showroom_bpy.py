@@ -3,7 +3,7 @@
 Same room, layout, timeline and camera path as js/showroom.js + js/film.js; every part is a pure function of the
 film time t, so any frame can be rendered on its own.
 
-  python showroom_bpy.py OUT_DIR WIDTH HEIGHT SAMPLES T0 T1 [N_FRAMES=120]
+  python showroom_bpy.py OUT_DIR WIDTH HEIGHT SAMPLES T0 T1 [N_FRAMES=120] [STEP=1]
   renders frames i in [T0*N, T1*N] with t = i/(N-1) as OUT_DIR/f###.png and OUT_DIR/cam.json (tag positions)
 Requires the `bpy` wheel (Blender 4.5 as a module, Python 3.11).
 """
@@ -13,6 +13,7 @@ from bpy_extras.object_utils import world_to_camera_view
 
 OUT = sys.argv[1]; W = int(sys.argv[2]); H = int(sys.argv[3]); SAMPLES = int(sys.argv[4])
 NF = int(sys.argv[7]) if len(sys.argv) > 7 else 120
+STEP = int(sys.argv[8]) if len(sys.argv) > 8 else 1   # render every STEP-th frame (the last frame is always included)
 F0 = int(round(float(sys.argv[5]) * (NF - 1))); F1 = int(round(float(sys.argv[6]) * (NF - 1)))
 random.seed(7)
 os.makedirs(OUT, exist_ok=True)
@@ -384,7 +385,8 @@ def set_t(t):
     scene.view_settings.exposure = -.1 + .2 * day
 
 camdata = {}
-for f in range(F0, F1 + 1):
+frames = list(range(F0, F1 + 1, STEP)) + ([F1] if (F1 - F0) % STEP else [])
+for f in frames:
     t = f / (NF - 1); set_t(t); scene.frame_set(1); bpy.context.view_layer.update()
     tags = []
     for (pt, a_, b_) in TAGS:
