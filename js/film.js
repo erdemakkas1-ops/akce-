@@ -52,9 +52,9 @@
     const seq = document.createElement('canvas'); seq.id = 'film-seq'; seq.setAttribute('aria-hidden', 'true'); stage.insertBefore(seq, stage.firstChild);
     const ctx = seq.getContext('2d', { alpha: false }), N = man.n;
     const phone = innerWidth <= 760 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
-    const dir = phone ? man.mobile : man.desktop, step = phone ? man.mobileStep : 1, iw = phone ? man.mw : man.w, ih = phone ? man.mh : man.h;
+    const dir = phone ? man.mobile : man.desktop, iw = phone ? man.mw : man.w, ih = phone ? man.mh : man.h, exists = new Set(phone ? man.haveM : man.have);
     const name = i => dir + 'f' + String(i).padStart(3, '0') + '.webp';
-    const avail = i => i % step === 0 || i === N - 1;
+    const avail = i => exists.has(i);
     const have = new Map(), bmps = new Map(), pending = new Set(), LRU = phone ? 10 : 22;
     let failed = 0, shown = -1, W = 1, H = 1, ready = false, curT = 0;
     async function fetchFrame(i) {
@@ -82,7 +82,7 @@
     await fetchFrame(0); if (!have.has(0)) return false;
     await decode(0); size(); paint(true); ready = true; seq.classList.add('on'); canvas.hidden = true;
     // controlled preload: ends first, then every 8th, 4th, 2nd, rest; four requests at a time
-    const order = [0, N - 1]; for (const st of [8, 4, 2, 1]) for (let i = 0; i < N; i += st) if (!order.includes(i)) order.push(i);
+    const order = [0, N - 1]; for (const st of [8, 4, 2, 1]) for (let i = 0; i < N; i += st) if (avail(i) && !order.includes(i)) order.push(i);
     let qi = 0; const pump = async () => { while (qi < order.length && failed < 8) await fetchFrame(order[qi++]); };
     for (let w = 0; w < 4; w++) pump();
     function draw(t) {
