@@ -9,9 +9,20 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MAP = [[0, 0], [.05, .06], [.2, .24], [.34, .34], [.46, .5], [.62, .56], [.74, .76], [.86, .8], [.94, .95], [1, 1]];
   const interp = p => { for (let i = 1; i < MAP.length; i++) if (p <= MAP[i][0]) { const [a, ta] = MAP[i - 1], [b, tb] = MAP[i]; return ta + (tb - ta) * (p - a) / (b - a); } return 1; };
+  // camera keyframes: t, azimuth, elevation, zoom, target x, target y (m), field of view
+  const SHOTS = [
+    [0.00, -.55, .07, .85, 0, 1.2, 32], [0.24, -.38, .12, .95, 0, 1.2, 32], [0.50, .08, .16, 1.05, 0, 1.2, 32],
+    [0.60, .30, .10, 1.15, -.2, 1.0, 30], [0.70, .40, .05, 2.5, -1.05, .45, 30], [0.80, .10, .14, 1.05, 0, 1.2, 32], [1.00, -.18, .16, .92, 0, 1.2, 32]
+  ];
+  const shot = t => {
+    let i = 0; while (i < SHOTS.length - 2 && t > SHOTS[i + 1][0]) i++;
+    const a = SHOTS[i], b = SHOTS[i + 1], k = ease(clamp((t - a[0]) / (b[0] - a[0]))), o = [];
+    for (let j = 1; j < 7; j++) o.push(lerp(a[j], b[j], k));
+    return o;
+  };
   let w3;
   try {
-    w3 = window.Wall3D.create(canvas, { bg: 0x0f1b2d, floor: 0x151f30, wallOverride: 0x1d2a42, dim: true, shiftX: .3, distMul: 1.45, az: -.5, pol: .1, exposure: 1.05 });
+    w3 = window.Wall3D.create(canvas, { bg: 0x0b1424, floor: 0x7d8696, floorTone: 0x8a8f99, wallOverride: 0x59647c, dim: true, ceiling: true, shiftX: .3, distMul: 1.45, exposure: 1.1 });
     w3.setParams({ sys: 'bolucu', metal: 'siyah', wood: 'mese', light: 'led', wall: 'beyaz', W: 300, H: 250 }, false);
   } catch (e) { film.classList.add('static'); return; }
   if (reduce) { film.classList.add('static'); w3.setT(1); w3.setView({ az: -.3, pol: .12 }); return; }
@@ -30,7 +41,8 @@
   function draw() {
     const t = current;
     w3.setT(t);
-    w3.setView({ az: lerp(-.55, .5, ease(t)), pol: lerp(.07, .22, ease(seg(t, .1, .9))), zoom: lerp(.95, 1.05, ease(t)) * (.9 + .1 * plot) });
+    const [az, pol, zoom, tx, ty, fov] = shot(t);
+    w3.setView({ az, pol, zoom: zoom * (.88 + .12 * plot), tx, ty, fov });
     fade(intro, 1 - seg(t, .03, .11), -seg(t, .03, .11) * 30);
     for (const c of chaps) {
       const i = seg(t, c.from, c.from + .04), o = 1 - seg(t, c.to - .04, c.to);

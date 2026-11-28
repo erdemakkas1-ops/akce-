@@ -291,3 +291,6 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .tag::before{content:"";position:absolute;left:-12px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(201,164,106,.25)}
 @media (max-width:700px){.tag{display:none}}
 .film,.stage{contain:layout paint}
+
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 50%,rgba(0,0,0,0) 45%,rgba(4,8,16,.55) 100%)}
+.intro,.chap,.end,.tags{z-index:2}
